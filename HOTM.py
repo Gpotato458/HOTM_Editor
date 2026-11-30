@@ -961,7 +961,7 @@ class HotmApp:
             self._set_slot_image(item_id, pressed=False)
 
     def _play_click_sound(self, filename):
-        path = os.path.join(BASE_DIR, filename)
+        path = os.path.join(TEXTURES_DIR, filename)
         if not os.path.isfile(path):
             return
 

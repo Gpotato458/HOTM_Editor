@@ -10,6 +10,7 @@ from HOTM import (
     HotmApp,
     ORANGE_ACCENT_COLOR,
     SHIFT_MASK,
+    TEXTURES_DIR,
     calculate_build_stats,
     make_powder_gradient,
     make_right_edge_gradient,
@@ -75,6 +76,28 @@ class HotmLogicTests(unittest.TestCase):
         normalized = array.array("h")
         normalized.frombytes(normalize_click_audio(original))
         self.assertEqual(max(abs(sample) for sample in normalized), 28000)
+
+    def test_click_sound_loads_from_textures_directory(self):
+        app = HotmApp.__new__(HotmApp)
+        app.click_sounds = {}
+        decoded_sound = Mock()
+        decoded_sound.get_raw.return_value = b"decoded"
+        playable_sound = Mock()
+
+        with (
+            patch("HOTM.os.path.isfile", return_value=True),
+            patch("HOTM.pygame.mixer.get_init", return_value=(44100, -16, 2)),
+            patch(
+                "HOTM.pygame.mixer.Sound",
+                side_effect=[decoded_sound, playable_sound],
+            ) as sound_factory,
+            patch("HOTM.normalize_click_audio", return_value=b"normalized"),
+        ):
+            app._play_click_sound("click_down.mp3")
+
+        sound_factory.assert_any_call(
+            str(Path(TEXTURES_DIR) / "click_down.mp3")
+        )
 
     def test_right_edge_gradient_fades_from_base_to_darker_gray(self):
         gradient = make_right_edge_gradient(5, 3)
