@@ -5,7 +5,6 @@ from unittest.mock import Mock, call, patch
 
 from HOTM import (
     CONTROL_MASK,
-    GRADIENT_ANIMATION_INTERVAL_MS,
     GRID_DATA,
     HotmApp,
     ORANGE_ACCENT_COLOR,
@@ -14,7 +13,6 @@ from HOTM import (
     calculate_build_stats,
     make_powder_gradient,
     make_right_edge_gradient,
-    next_gradient_position,
     normalize_click_audio,
     parse_grid,
     read_use_instructions,
@@ -105,31 +103,6 @@ class HotmLogicTests(unittest.TestCase):
         self.assertEqual(gradient.getpixel((0, 1)), (198, 198, 198))
         self.assertEqual(gradient.getpixel((4, 1)), (172, 172, 172))
 
-    def test_sliding_gradient_bounces_within_background_edge_and_window(self):
-        self.assertEqual(next_gradient_position(21, 20, 30, -1), (20, 1))
-        self.assertEqual(next_gradient_position(29, 20, 30, 1), (30, -1))
-        self.assertEqual(next_gradient_position(20, 20, 20, -1), (20, -1))
-
-    def test_gradient_animation_moves_and_schedules_the_next_frame(self):
-        app = HotmApp.__new__(HotmApp)
-        app.root = Mock()
-        app.root.after.return_value = "timer"
-        app.canvas = Mock()
-        app.canvas.coords.return_value = (30, 0)
-        app.gradient_item_id = 5
-        app.gradient_min_x = 20
-        app.gradient_max_x = 30
-        app.gradient_direction = -1
-
-        app._animate_gradient()
-
-        self.assertEqual(app.gradient_animation_id, "timer")
-        app.root.after.assert_called_once_with(
-            GRADIENT_ANIMATION_INTERVAL_MS,
-            app._animate_gradient,
-        )
-        app.canvas.coords.assert_called_with(5, 29, 0)
-
     def test_powder_gradient_tints_from_background_toward_icon_accent(self):
         gradient = make_powder_gradient(2, 3, (0, 168, 0))
         self.assertEqual(gradient.size, (2, 3))
@@ -140,7 +113,7 @@ class HotmLogicTests(unittest.TestCase):
         gradient = make_powder_gradient(2, 1, ORANGE_ACCENT_COLOR)
         self.assertEqual(gradient.getpixel((1, 0)), (211, 191, 154))
 
-    def test_row_gradient_reaches_the_window_edge(self):
+    def test_row_gradient_starts_after_background_and_reaches_window_edge(self):
         app = HotmApp.__new__(HotmApp)
         app.extra_images_tk = []
         app.canvas = Mock()
@@ -151,9 +124,9 @@ class HotmLogicTests(unittest.TestCase):
                 canvas_w=267,
                 y_pos=40,
             )
-        self.assertEqual(photo_image.call_args.args[0].size, (175, 38))
+        self.assertEqual(photo_image.call_args.args[0].size, (159, 38))
         app.canvas.create_image.assert_called_once_with(
-            92,
+            108,
             21,
             image="gradient",
             anchor="nw",

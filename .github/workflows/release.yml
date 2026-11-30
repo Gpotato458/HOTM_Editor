@@ -25,7 +25,22 @@ jobs:
         run: python -m pip install -r requirements.txt pyinstaller
 
       - name: Package executable
-        run: pyinstaller --noconfirm --clean --windowed --onefile --name HOTM --add-data "textures;textures" HOTM.py
+        shell: pwsh
+        run: |
+          $pyinstallerArgs = @(
+            '--noconfirm',
+            '--clean',
+            '--windowed',
+            '--onefile',
+            '--name', 'HOTM',
+            '--add-data', 'textures;textures'
+          )
+          foreach ($sound in @('click_down.mp3', 'click_up.mp3')) {
+            if (Test-Path $sound) {
+              $pyinstallerArgs += @('--add-data', "$sound;.")
+            }
+          }
+          pyinstaller @pyinstallerArgs HOTM.py
 
       - name: Publish release
         if: startsWith(github.ref, 'refs/tags/')

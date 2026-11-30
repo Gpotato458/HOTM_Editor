@@ -20,7 +20,6 @@ RESET_PRESS_DURATION_MS = 65
 RESET_TWIST_REVERSE_MS = 32
 RESET_STEP_PAUSE_MS = 30
 RESET_WAVE_INTERVAL_MS = 160
-GRADIENT_ANIMATION_INTERVAL_MS = 60
 SHIFT_MASK = 0x0001
 CONTROL_MASK = 0x0004
 ORANGE_ACCENT_COLOR = (255, 165, 0)
@@ -203,17 +202,6 @@ def make_powder_gradient(width, height, accent_color):
     return gradient.resize((gradient.width, max(1, height)), Image.Resampling.BILINEAR)
 
 
-def next_gradient_position(current, minimum, maximum, direction, step=1):
-    if minimum >= maximum:
-        return minimum, direction
-    position = current + direction * step
-    if position <= minimum:
-        return minimum, 1
-    if position >= maximum:
-        return maximum, -1
-    return position, direction
-
-
 def read_use_instructions(readme_path):
     with open(readme_path, "r", encoding="utf-8") as readme_file:
         lines = readme_file.read().splitlines()
@@ -380,17 +368,8 @@ class HotmApp:
         self.reset_waves = []
         self.reset_wave_index = 0
         self.reset_pending = set()
-        self.gradient_item_id = None
-        self.gradient_min_x = 0
-        self.gradient_max_x = 0
-        self.gradient_direction = -1
-        self.gradient_animation_id = None
         self.root.protocol("WM_DELETE_WINDOW", self.close)
         self.draw_ui()
-        self.gradient_animation_id = self.root.after(
-            GRADIENT_ANIMATION_INTERVAL_MS,
-            self._animate_gradient,
-        )
         self.root.after(100, self._apply_startup_scale)
 
     def _apply_startup_scale(self):
@@ -573,20 +552,15 @@ class HotmApp:
         self.canvas.config(width=canvas_w, height=canvas_h)
         self.canvas.create_image(int(PAD_LEFT * SCALE), int(PAD_TOP * SCALE), image=self.bg_tk, anchor="nw")
         right_x = int((PAD_LEFT + self.orig_w) * SCALE)
-        self.gradient_item_id = None
-        self.gradient_min_x = right_x
-        self.gradient_max_x = right_x
         gradient_width = (canvas_w - right_x) // 2
         if gradient_width > 0:
-            self.gradient_max_x = canvas_w - gradient_width
-            self.gradient_direction = -1
             gradient = make_right_edge_gradient(gradient_width, canvas_h)
-            self.gradient_tk = ImageTk.PhotoImage(gradient)
-            self.extra_images_tk.append(self.gradient_tk)
-            self.gradient_item_id = self.canvas.create_image(
-                self.gradient_max_x,
+            gradient_tk = ImageTk.PhotoImage(gradient)
+            self.extra_images_tk.append(gradient_tk)
+            self.canvas.create_image(
+                canvas_w - gradient_width,
                 0,
-                image=self.gradient_tk,
+                image=gradient_tk,
                 anchor="nw",
             )
 
@@ -716,26 +690,8 @@ class HotmApp:
         else:
             self.root.geometry(f"{window_w}x{window_h}")
 
-    def _animate_gradient(self):
-        self.gradient_animation_id = self.root.after(
-            GRADIENT_ANIMATION_INTERVAL_MS,
-            self._animate_gradient,
-        )
-        if self.gradient_item_id is None:
-            return
-        coordinates = self.canvas.coords(self.gradient_item_id)
-        if len(coordinates) < 2:
-            return
-        position, self.gradient_direction = next_gradient_position(
-            coordinates[0],
-            self.gradient_min_x,
-            self.gradient_max_x,
-            self.gradient_direction,
-        )
-        self.canvas.coords(self.gradient_item_id, position, coordinates[1])
-
     def _draw_row_gradient(self, accent_color, right_x, canvas_w, y_pos, height=38):
-        x_pos = right_x - int(8 * SCALE)
+        x_pos = right_x + int(8 * SCALE)
         width = max(1, canvas_w - x_pos)
         height = max(1, int(height * SCALE))
         image = make_powder_gradient(
