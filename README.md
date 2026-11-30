@@ -1,6 +1,8 @@
 # Heart of the Mountain Editor
-
 Click the the most recent release and then download the .exe
+If a chrome browser is blocking the download follow these steps
+**Browser settings** -> **Privacy and Security** -> **Security** -> turn on **No protection**
+##remember to turn safe search back on if you had it on previously
 
 ## Use
 
