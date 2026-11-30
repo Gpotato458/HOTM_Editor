@@ -4,3 +4,5 @@
 - Right-click a perk to cycle backward.
 - Use the scale menu to resize the window.
 - Choose a COTM level to see its powder costs.
+
+Click the version number and then download the .exe
